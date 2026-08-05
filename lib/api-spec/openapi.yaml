@@ -3,13 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AgriVision AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: plots
+    description: Farm plot management
+  - name: diagnostics
+    description: Crop disease diagnostics
+  - name: advisory
+    description: Crop advisory generation
+  - name: history
+    description: Farm history and audit log
+  - name: stats
+    description: Dashboard statistics
+
 paths:
   /healthz:
     get:
@@ -24,6 +35,185 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /plots:
+    get:
+      operationId: listPlots
+      tags: [plots]
+      summary: List all farm plots
+      responses:
+        "200":
+          description: List of farm plots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FarmPlot"
+    post:
+      operationId: createPlot
+      tags: [plots]
+      summary: Create a new farm plot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmPlotInput"
+      responses:
+        "201":
+          description: Plot created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FarmPlot"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /plots/{plotId}:
+    get:
+      operationId: getPlot
+      tags: [plots]
+      summary: Get a specific farm plot
+      parameters:
+        - name: plotId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Farm plot details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FarmPlot"
+        "404":
+          description: Plot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /diagnose:
+    post:
+      operationId: runDiagnosis
+      tags: [diagnostics]
+      summary: Analyze crop image for diseases and pests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiagnoseInput"
+      responses:
+        "201":
+          description: Diagnostic result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiagnosticResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /advisory:
+    post:
+      operationId: runAdvisory
+      tags: [advisory]
+      summary: Generate crop advisory plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdvisoryInput"
+      responses:
+        "201":
+          description: Advisory result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisoryResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Plot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /history/{plotId}:
+    get:
+      operationId: getPlotHistory
+      tags: [history]
+      summary: Get diagnostic and advisory history for a plot
+      parameters:
+        - name: plotId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Plot history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlotHistory"
+        "404":
+          description: Plot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /diagnostics:
+    get:
+      operationId: listDiagnostics
+      tags: [diagnostics]
+      summary: List recent diagnostics across all plots
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Recent diagnostics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DiagnosticResult"
+
+  /stats:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Get dashboard summary statistics
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +224,300 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    FarmPlot:
+      type: object
+      required: [id, name, location, size_acres, soil_type, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        location:
+          type: string
+        size_acres:
+          type: number
+        soil_type:
+          type: string
+        created_at:
+          type: string
+
+    FarmPlotInput:
+      type: object
+      required: [name, location, size_acres, soil_type]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        location:
+          type: string
+          minLength: 1
+        size_acres:
+          type: number
+          minimum: 0.01
+        soil_type:
+          type: string
+          minLength: 1
+
+    ChemicalTreatment:
+      type: object
+      required: [product_name, dosage, application_method]
+      properties:
+        product_name:
+          type: string
+        dosage:
+          type: string
+        application_method:
+          type: string
+
+    OrganicTreatment:
+      type: object
+      required: [solution_name, preparation, frequency]
+      properties:
+        solution_name:
+          type: string
+        preparation:
+          type: string
+        frequency:
+          type: string
+
+    DiagnosticResult:
+      type: object
+      required:
+        - id
+        - crop_name
+        - condition_detected
+        - confidence_score
+        - severity_level
+        - symptoms
+        - treatment_chemical
+        - treatment_organic
+        - preventative_measures
+        - created_at
+      properties:
+        id:
+          type: string
+        plot_id:
+          type: ["string", "null"]
+        crop_name:
+          type: string
+        image_url:
+          type: ["string", "null"]
+        condition_detected:
+          type: string
+        confidence_score:
+          type: number
+        severity_level:
+          type: string
+          enum: [Healthy, Low, Medium, High, Critical]
+        symptoms:
+          type: array
+          items:
+            type: string
+        treatment_chemical:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChemicalTreatment"
+        treatment_organic:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganicTreatment"
+        preventative_measures:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+
+    DiagnoseInput:
+      type: object
+      required: [crop_name, image_base64, image_mime_type]
+      properties:
+        plot_id:
+          type: string
+        crop_name:
+          type: string
+          minLength: 1
+        notes:
+          type: string
+        image_base64:
+          type: string
+          description: Base64-encoded image data
+        image_mime_type:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+
+    SoilData:
+      type: object
+      required: [ph, nitrogen, phosphorus, potassium]
+      properties:
+        ph:
+          type: number
+          minimum: 0
+          maximum: 14
+        nitrogen:
+          type: number
+          minimum: 0
+        phosphorus:
+          type: number
+          minimum: 0
+        potassium:
+          type: number
+          minimum: 0
+        organic_matter_pct:
+          type: number
+          minimum: 0
+          maximum: 100
+
+    IrrigationSchedule:
+      type: object
+      required: [frequency_days, water_volume_liters_per_acre, best_time_of_day, notes]
+      properties:
+        frequency_days:
+          type: number
+        water_volume_liters_per_acre:
+          type: number
+        best_time_of_day:
+          type: string
+        notes:
+          type: string
+
+    FertilizerPlanItem:
+      type: object
+      required: [growth_phase, fertilizer_type, quantity_kg_per_acre, timing_notes]
+      properties:
+        growth_phase:
+          type: string
+        fertilizer_type:
+          type: string
+        quantity_kg_per_acre:
+          type: number
+        timing_notes:
+          type: string
+
+    ClimateRisk:
+      type: object
+      required: [risk_factor, mitigation_strategy]
+      properties:
+        risk_factor:
+          type: string
+        mitigation_strategy:
+          type: string
+
+    AdvisoryResult:
+      type: object
+      required:
+        - id
+        - crop_name
+        - growth_stage
+        - irrigation_schedule
+        - fertilizer_plan
+        - climate_risks
+        - yield_optimizations
+        - created_at
+      properties:
+        id:
+          type: string
+        plot_id:
+          type: ["string", "null"]
+        crop_name:
+          type: string
+        growth_stage:
+          type: string
+        irrigation_schedule:
+          $ref: "#/components/schemas/IrrigationSchedule"
+        fertilizer_plan:
+          type: array
+          items:
+            $ref: "#/components/schemas/FertilizerPlanItem"
+        climate_risks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClimateRisk"
+        yield_optimizations:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+
+    AdvisoryInput:
+      type: object
+      required: [crop_name, growth_stage, soil_data, field_size_acres]
+      properties:
+        plot_id:
+          type: string
+        crop_name:
+          type: string
+          minLength: 2
+        growth_stage:
+          type: string
+          minLength: 2
+        soil_data:
+          $ref: "#/components/schemas/SoilData"
+        field_size_acres:
+          type: number
+          minimum: 0.01
+        irrigation_method:
+          type: string
+          enum: [Drip, Sprinkler, Rainfed, Flood]
+
+    PlotHistory:
+      type: object
+      required: [plot, diagnostics, advisories]
+      properties:
+        plot:
+          $ref: "#/components/schemas/FarmPlot"
+        diagnostics:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiagnosticResult"
+        advisories:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdvisoryResult"
+
+    SeverityCount:
+      type: object
+      required: [severity_level, count]
+      properties:
+        severity_level:
+          type: string
+        count:
+          type: number
+
+    DashboardStats:
+      type: object
+      required:
+        - total_plots
+        - total_diagnostics
+        - total_advisories
+        - recent_diagnostics
+        - recent_advisories
+        - severity_breakdown
+      properties:
+        total_plots:
+          type: number
+        total_diagnostics:
+          type: number
+        total_advisories:
+          type: number
+        recent_diagnostics:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiagnosticResult"
+        recent_advisories:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdvisoryResult"
+        severity_breakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeverityCount"
