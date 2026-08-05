@@ -1,0 +1,433 @@
+Here is the complete, production-grade Mega Prompt designed for an AI coding agent (such as Cursor, Claude Code, Replit Agent, or Bolt) to generate the entire application without placeholders or omitted logic.
+
+---
+
+# System Persona & Architecture Directive
+
+**Persona:** You are a Principal Full-Stack Engineer, AI Systems Architect, and Lead UI/UX Designer.
+**Mission:** Build a fully functional, production-ready, enterprise-grade full-stack web application: **"AgriVision AI - Intelligent Crop Advisory & Diagnostic Platform"**.
+**Execution Mode:** End-to-End Implementation. Write complete, robust code for all frontend components, backend controllers, schema definitions, validation layers, and AI integrations. Do not leave `// TODO` comments, mock placeholders, or unhandled promise rejections.
+
+---
+
+## 1. Core Mission Directive
+
+Create a web application that enables farmers, agricultural extension officers, and agronomists to receive real-time, AI-driven crop advice, disease diagnostics, weather-adjusted irrigation schedules, and localized market pricing forecasts. The system must process multimodal inputs (crop images, text queries, soil sensor data JSONs) using Google Gemini models, validate structured JSON responses server-side using Zod, and persist all advisories and diagnostic history in PostgreSQL.
+
+---
+
+## 2. Product Goal
+
+To bridge the expert-agronomist gap for smallholder and commercial farmers by providing instant, actionable, high-precision agronomic insights. The app minimizes crop yield loss by identifying diseases from foliage photos, generating customized fertilizer schedules based on soil tests, and offering climate-resilient farming advice.
+
+---
+
+## 3. Mandatory Features
+
+* **Multimodal Crop Diagnostics:** Upload leaves/crop photos to detect pests, diseases, and nutrient deficiencies with severity scoring and organic/chemical remedies.
+* **Smart Advisory Engine:** Generate hyper-localized crop management plans using soil data ($pH$, N-P-K levels), growth stage, and regional weather.
+* **Interactive Soil & Fertilizer Calculator:** Dynamic dynamic calculator to estimate exact fertilizer requirements ($Kg/Hectare$) for Urea, DAP, and MOP based on soil deficits.
+* **Market & Harvest Analytics:** Price tracking dashboard predicting yield value and crop sale timing.
+* **Interactive Farm History & Audit Log:** Complete PostgreSQL-backed database tracking all past scans, advisories, field notes, and diagnostic reports per farm plot.
+
+---
+
+## 4. Technology Requirements
+
+* **Frontend:** React 18+ (Vite/Next.js SPA pattern), Tailwind CSS, Lucide React (Icons), Recharts (Data Visualization).
+* **Backend:** Node.js, Express.js (REST API API architecture).
+* **Database:** Replit Postgres / Standard PostgreSQL using `@neondatabase/serverless` or `pg` pool.
+* **AI & Multimodal SDK:** `@google/genai` (Official Google Gen AI SDK), using `gemini-2.5-flash` for high-speed diagnostic and advisory tasks.
+* **Schema Validation:** `zod` for both runtime backend payload validation and parsing Gemini structured outputs.
+* **Styling:** Tailwind CSS with custom earthy, agricultural color palettes (`emerald`, `amber`, `lime`, `slate`).
+
+---
+
+## 5. Application Pages (Routes)
+
+| Route | Page Name | Primary Function |
+| --- | --- | --- |
+| `/` | **Dashboard** | Overview of active plots, quick diagnostic action, recent advisories, and weather banner. |
+| `/diagnose` | **Disease Diagnostic Lab** | File upload / Camera capture dropzone for foliage photo analysis with real-time AI breakdown. |
+| `/advisory` | **Smart Advisory Generator** | Form to configure crop parameters, growth stage, soil metrics, and request personalized AI strategy. |
+| `/calculator` | **Nutrient & Fertilizer Tool** | Input soil test values to get instant chemical & organic amendment calculations. |
+| `/history` | **Farm Logs & Diagnostics History** | Searchable, filterable list of previous diagnosis records and stored agronomic recommendations. |
+
+---
+
+## 6. User Flow
+
+```
+[ Dashboard ] ───► Select "Diagnose Foliage" ───► Upload Leaf Image ───► Express Route `/api/diagnose`
+                                                                                │
+                                                                       Gemini 2.5 Flash SDK
+                                                                                │
+[ View Diagnostic Report ] ◄── Saved to Postgres ◄── Zod Parsed JSON ◄──────────┘
+           │
+           ├───► Trigger "Generate Advisory Plan" ───► Fill Plot Parameters ───► Express Route `/api/advisory`
+           │                                                                          │
+           └─► View Recommendations & Fertilizer Calculator ◄── Database Insert ◄─────┘
+
+```
+
+---
+
+## 7. Target Domains & Categorization
+
+* **Crops Supported:** Cereals (Wheat, Rice, Maize), Legumes (Soybean, Chickpea), Cash Crops (Cotton, Sugarcane, Coffee), Horticulture (Tomato, Potato, Apple, Citrus).
+* **Diagnostic Categories:** Fungal Blight, Bacterial Spot, Viral Mosaic, Nutrient Deficiency (Nitrogen Chlorosis, Iron Deficiency), Pest Infestation (Aphids, Armyworms), Abiotic Stress (Drought, Salinity).
+
+---
+
+## 8. Form & Advisory Configuration
+
+* **Inputs Captured:**
+* Plot Name & Field Size (Acres / Hectares)
+* Crop Species & Specific Variety
+* Sowing Date / Current Growth Stage (Vegetative, Flowering, Fruiting, Maturation)
+* Soil Test Data ($pH$, Nitrogen $ppm$, Phosphorus $ppm$, Potassium $ppm$, Organic Matter $\%$)
+* Irrigation Method (Drip, Sprinkler, Rainfed, Flood)
+* Current Foliage Health Symptoms (Free-form text & optional image)
+
+
+
+---
+
+## 9. Database Schema (Production SQL for PostgreSQL)
+
+```sql
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- Table: Farm Plots
+CREATE TABLE IF NOT EXISTS farm_plots (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    size_acres NUMERIC(10, 2) NOT NULL,
+    soil_type VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Table: Crop Diagnostics (Multimodal Output Storage)
+CREATE TABLE IF NOT EXISTS crop_diagnostics (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    plot_id UUID REFERENCES farm_plots(id) ON DELETE CASCADE,
+    crop_name VARCHAR(100) NOT NULL,
+    image_url TEXT,
+    condition_detected VARCHAR(255) NOT NULL,
+    confidence_score NUMERIC(5, 2) NOT NULL,
+    severity_level VARCHAR(50) NOT NULL, -- Low, Medium, High, Critical
+    symptoms JSONB NOT NULL,
+    treatment_chemical JSONB NOT NULL,
+    treatment_organic JSONB NOT NULL,
+    preventative_measures JSONB NOT NULL,
+    raw_ai_response JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Table: Crop Advisories
+CREATE TABLE IF NOT EXISTS crop_advisories (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    plot_id UUID REFERENCES farm_plots(id) ON DELETE CASCADE,
+    crop_name VARCHAR(100) NOT NULL,
+    growth_stage VARCHAR(100) NOT NULL,
+    irrigation_schedule JSONB NOT NULL,
+    fertilizer_plan JSONB NOT NULL,
+    climate_risks JSONB NOT NULL,
+    yield_optimizations JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+```
+
+---
+
+## 10. Row Level Security (RLS) / Data Isolation Rules
+
+For multi-tenant or single-tenant database safety:
+
+* Ensure all API read/write operations for `crop_diagnostics` and `crop_advisories` explicitly filter by `plot_id`.
+* Enforce server-side validation ensuring that payload IDs correspond to valid active database entries prior to invoking downstream LLM SDK services.
+
+---
+
+## 11. Backend API Routes
+
+| Endpoint | Method | Description | Payload / Query |
+| --- | --- | --- | --- |
+| `/api/plots` | `GET / POST` | Fetch all farm plots or create a new plot entry. | `{ name, location, size_acres, soil_type }` |
+| `/api/diagnose` | `POST` | Upload image + text metadata for Gemini multimodal analysis. | `multipart/form-data` (`image`, `crop_name`, `plot_id`) |
+| `/api/advisory` | `POST` | Request structured growth advisory based on soil/crop state. | `{ plot_id, crop_name, growth_stage, soil_data }` |
+| `/api/history/:plotId` | `GET` | Retrieve combined time-series diagnostic & advisory history. | Query parameters for filtering by severity. |
+
+---
+
+## 12. Gemini SDK Setup & Server-Side Security
+
+The Google Gen AI SDK must strictly be initialized on the server side to protect secrets.
+
+```javascript
+// server/config/gemini.js
+import { GoogleGenAI } from '@google/genai';
+
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error("CRITICAL: GEMINI_API_KEY environment variable is missing.");
+}
+
+export const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+export const GEMINI_MODEL = 'gemini-2.5-flash';
+
+```
+
+---
+
+## 13. AI System Prompt
+
+```text
+You are AgriVision AI, an elite Senior Agronomist and Plant Pathology Expert.
+Your purpose is to provide highly scientific, accurate, practical, and ecologically responsible agricultural advice.
+
+Guidelines:
+1. Always analyze plant health issues with high analytical precision.
+2. Provide actionable treatments categorized separately into Chemical (rapid intervention) and Organic/Biological (sustainable long-term).
+3. Do not invent non-existent plant pathogens or treatments.
+4. Output MUST rigidly adhere to the specified JSON schema without conversational preamble or markdown code fence wrappers outside the structured contract.
+5. Quantify recommendations in standard agronomic units (e.g., kg/hectare, ppm, liters/acre).
+
+```
+
+---
+
+## 14. Detailed AI Prompts & Schemas
+
+### A. Crop Diagnostic Prompt (Multimodal)
+
+* **Prompt Text:**
+`"Analyze the attached crop image alongside the provided metadata (Crop: {crop_name}, Plot Notes: {notes}). Identify any visible diseases, pest damage, or physiological disorders. Evaluate severity, list distinct symptoms, and provide explicit chemical and organic mitigation steps."`
+* **JSON Schema Response Requirement:**
+
+```json
+{
+  "condition_detected": "String - Disease/Pest Name or Healthy",
+  "confidence_score": "Number - 0.00 to 1.00",
+  "severity_level": "String - Healthy | Low | Medium | High | Critical",
+  "symptoms": ["Array of Strings describing visible symptoms"],
+  "treatment_chemical": [
+    {
+      "product_name": "String",
+      "dosage": "String",
+      "application_method": "String"
+    }
+  ],
+  "treatment_organic": [
+    {
+      "solution_name": "String",
+      "preparation": "String",
+      "frequency": "String"
+    }
+  ],
+  "preventative_measures": ["Array of Strings for future preventive measures"]
+}
+
+```
+
+---
+
+### B. Smart Crop Advisory Prompt
+
+* **Prompt Text:**
+`"Generate a comprehensive agronomic management advisory for {crop_name} currently in the {growth_stage} phase. Soil parameters: N={nitrogen}ppm, P={phosphorus}ppm, K={potassium}ppm, pH={ph}. Field size: {size_acres} acres. Provide customized irrigation strategies, exact fertilizer application schedules, and climate risk management guidelines."`
+* **JSON Schema Response Requirement:**
+
+```json
+{
+  "irrigation_schedule": {
+    "frequency_days": "Number",
+    "water_volume_liters_per_acre": "Number",
+    "best_time_of_day": "String",
+    "notes": "String"
+  },
+  "fertilizer_plan": [
+    {
+      "growth_phase": "String",
+      "fertilizer_type": "String",
+      "quantity_kg_per_acre": "Number",
+      "timing_notes": "String"
+    }
+  ],
+  "climate_risks": [
+    {
+      "risk_factor": "String",
+      "mitigation_strategy": "String"
+    }
+  ],
+  "yield_optimizations": ["Array of actionable tips"]
+}
+
+```
+
+---
+
+## 15. Zod Validation Requirements
+
+### Server Validation (`server/validators/agriValidator.js`)
+
+```javascript
+import { z } from 'zod';
+
+export const DiagnosticResponseSchema = z.object({
+  condition_detected: z.string().min(1),
+  confidence_score: z.number().min(0).max(1),
+  severity_level: z.enum(['Healthy', 'Low', 'Medium', 'High', 'Critical']),
+  symptoms: z.array(z.string()),
+  treatment_chemical: z.array(z.object({
+    product_name: z.string(),
+    dosage: z.string(),
+    application_method: z.string()
+  })),
+  treatment_organic: z.array(z.object({
+    solution_name: z.string(),
+    preparation: z.string(),
+    frequency: z.string()
+  })),
+  preventative_measures: z.array(z.string())
+});
+
+export const AdvisoryRequestSchema = z.object({
+  plot_id: z.string().uuid(),
+  crop_name: z.string().min(2),
+  growth_stage: z.string().min(2),
+  soil_data: z.object({
+    nitrogen: z.number().min(0),
+    phosphorus: z.number().min(0),
+    potassium: z.number().min(0),
+    ph: z.number().min(0).max(14)
+  })
+});
+
+```
+
+---
+
+## 16. Frontend Components List
+
+* `Navbar.jsx`: Top navigation with current active plot selector, brand logo, and system status indicator.
+* `PlotCard.jsx`: Metric card displaying plot name, active crop, size, and latest health status badge.
+* `ImageDropzone.jsx`: Drag-and-drop component supporting file upload and real-time canvas image preview before submission.
+* `DiagnosticResultView.jsx`: High-impact presentation card rendering disease severity badges, side-by-side chemical vs. organic treatment tabs, and severity progress bars.
+* `FertilizerCalculator.jsx`: Interactive client-side dynamic tool computing N-P-K nutrient deficits into actual bag quantities of Urea ($46\% N$), DAP ($18\% N, 46\% P$), and MOP ($60\% K$).
+* `HistoryTable.jsx`: Filterable data grid of prior diagnostics with expandable detail drawers.
+
+---
+
+## 17. Security Requirements
+
+1. **API Key Protection:** The `GEMINI_API_KEY` must never be referenced inside client-side bundles (`src/` folder). All Gemini calls must route through backend `/api/*` endpoints.
+2. **File Upload Restrictions:** Validate mime-types on multipart backend handlers (only allow `image/jpeg`, `image/png`, `image/webp`). Enforce maximum payload limit of $10MB$.
+3. **Input Sanitization:** Sanitize text inputs in diagnostic forms to prevent script injection before storing in PostgreSQL JSONB fields.
+
+---
+
+## 18. Environment Variables Template
+
+Create a `.env` file at the root:
+
+```env
+PORT=5000
+NODE_ENV=development
+DATABASE_URL=postgresql://user:password@localhost:5432/agrivision_db
+GEMINI_API_KEY=AIzaSyYourActualApiKeyHere
+
+```
+
+---
+
+## 19. Suggested Folder Structure
+
+```text
+agrivision-ai/
+├── server/
+├── server.js
+├── config/
+│   ├── db.js
+│   └── gemini.js
+├── controllers/
+│   ├── diagnosticController.js
+│   └── advisoryController.js
+├── routes/
+│   └── api.js
+└── validators/
+    └── agriValidator.js
+├── client/
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── main.jsx
+│       ├── App.jsx
+│       ├── components/
+│       │   ├── Navbar.jsx
+│       │   ├── ImageDropzone.jsx
+│       │   ├── DiagnosticResultView.jsx
+│       │   ├── FertilizerCalculator.jsx
+│       │   └── HistoryTable.jsx
+│       └── pages/
+│           ├── Dashboard.jsx
+│           ├── DiagnosePage.jsx
+│           ├── AdvisoryPage.jsx
+│           └── HistoryPage.jsx
+├── .env
+├── package.json
+└── README.md
+
+```
+
+---
+
+## 20. Implementation Phases
+
+```
+Phase 1: Foundation Setup
+├── Initialize Node.js Express server
+├── Connect PostgreSQL via pg/Neon driver
+├── Set up Tailwind CSS & Vite React Client
+└── Establish server-side @google/genai client initialization
+
+Phase 2: Core API & AI Pipeline
+├── Write Diagnostic Controller with Gemini 2.5 Flash SDK integration
+├── Integrate Zod schemas for structured JSON response enforcement
+├── Build database migration script for farm_plots, crop_diagnostics, crop_advisories
+└── Construct /api/diagnose and /api/advisory REST endpoints
+
+Phase 3: Frontend Feature Development
+├── Build Responsive Navbar & App Layout
+├── Implement Drag-and-Drop Image Dropzone with upload preview
+├── Build Diagnostic Result viewer with tabbed treatment rendering
+├── Implement Client-side Interactive N-P-K Fertilizer Calculator
+└── Build Plot History drawer and time-series records view
+
+Phase 4: Polish & Production Readiness
+├── Add loading skeletons and error state boundaries
+├── Implement multipart file upload limits & backend file validation
+└── Perform end-to-end verification run (Image Upload -> AI Parsing -> Database Storage -> Frontend Display)
+
+```
+
+---
+
+## 21. Acceptance Criteria
+
+* [ ] The server starts clean with zero unhandled exceptions when `GEMINI_API_KEY` and `DATABASE_URL` are provided.
+* [ ] Uploading a plant leaf image returns a strictly typed JSON object matching `DiagnosticResponseSchema` without markdown wrapping artifacts.
+* [ ] Diagnostic and Advisory results are successfully persisted into PostgreSQL `crop_diagnostics` and `crop_advisories` tables.
+* [ ] The interactive Fertilizer Calculator updates dynamic bag estimates instantaneously without UI stuttering or console errors.
+* [ ] All routes (`/`, `/diagnose`, `/advisory`, `/calculator`, `/history`) load cleanly with complete responsive styling across screen sizes.
+
+---
+
+## 22. Final Instruction to Coding Agent
+
+> "Proceed now to execute the project implementation sequentially from Phase 1 to Phase 4. Generate all files cleanly according to the suggested folder structure. Ensure no placeholders, unhandled errors, or mock stubs remain. Begin by creating the backend architecture, database connection, and SDK bindings."
+
+---

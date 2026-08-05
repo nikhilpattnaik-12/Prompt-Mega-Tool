@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "AgriVision AI"
+description = "An intelligent crop advisory and diagnostic platform for farmers, agricultural extension officers, and agronomists. Uses Google Gemini multimodal AI to analyze crop photos for disease detection, generate personalized agronomic advisory plans based on soil data, and provide fertilizer calculation tools. Persists all diagnostics and advisories in PostgreSQL for a complete farm history."
+version = "1.0.0"
+id = "artifacts/agrivision"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24370
+
+[services.development]
+run = "pnpm --filter @workspace/agrivision run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/agrivision", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/agrivision/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24370"
+BASE_PATH = "/"
